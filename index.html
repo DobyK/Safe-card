@@ -406,6 +406,12 @@
       background: rgba(56, 189, 248, 0.08);
     }
 
+    .printing-card {
+      width: 194mm !important;
+      height: 279mm !important;
+      max-height: 279mm !important;
+    }
+
     @page {
       size: A4 portrait;
       margin: 8mm;
@@ -442,7 +448,7 @@
       </div>
       <div class="action-bar">
         <button class="secondary" onclick="downloadPNG()">📸 이미지(PNG) 저장</button>
-        <button class="primary" onclick="window.print()">🖨️ 1장 PDF 저장 / 인쇄</button>
+        <button class="primary" onclick="printCard()">🖨️ 1장 PDF 저장 / 인쇄</button>
       </div>
     </header>
 
@@ -1046,6 +1052,26 @@
         alert("이미지 저장 중 오류가 발생했어요. [1장 PDF 저장 / 인쇄]를 이용해 주세요.");
       }
     }
+
+    function printCard() {
+      const card = document.getElementById("cardPreview");
+      card.classList.add("printing-card");
+      if (cardMap) {
+        cardMap.invalidateSize(true);
+        setTimeout(() => {
+          cardMap.invalidateSize(true);
+          window.print();
+        }, 650);
+      } else {
+        window.print();
+      }
+    }
+
+    window.addEventListener("afterprint", () => {
+      const card = document.getElementById("cardPreview");
+      card.classList.remove("printing-card");
+      if (cardMap) setTimeout(() => cardMap.invalidateSize(true), 100);
+    });
 
     function resetAll() {
       localStorage.removeItem("safecard_v1");
