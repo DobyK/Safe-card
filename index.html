@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeCard — 내 위치 오프라인 재난대피 1장 카드</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #263349;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --accent-soft: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --green: #10b981;
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .btn-link {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover, .btn-link:hover {
+      background: var(--panel-2);
+      border-color: #475569;
+    }
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: #dc2626; }
+
+    button.secondary {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #fff;
+    }
+    button.secondary:hover { background: #0369a1; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .row { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .gps-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .gps-status {
+      font-size: 0.85rem;
+      color: #bae6fd;
+    }
+
+    #map {
+      width: 100%;
+      height: 240px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      background: #0f172a;
+      z-index: 1;
+    }
+    .map-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: -6px 0 12px;
+    }
+
+    .scenario-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      background: #0f172a;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fca5a5;
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 520px) {
+      .checklist { grid-template-columns: 1fr; }
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .check-item input {
+      width: auto;
+      margin: 0;
+      accent-color: var(--green);
+    }
+
+    /* Printable / Preview 1-Page Card */
+    .card-preview {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 3px solid #ef4444;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .card-head h3 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: #991b1b;
+      letter-spacing: -0.02em;
+    }
+    .card-head .sub {
+      font-size: 0.82rem;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .sos-pill {
+      background: #ef4444;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 520px) {
+      .card-grid { grid-template-columns: 1fr; }
+    }
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .info-box.highlight {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+    .info-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .info-val {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+      word-break: keep-all;
+    }
+    .info-sub {
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .card-section {
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    .card-section h4 {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+      color: #1e293b;
+    }
+    .card-section ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.82rem;
+      color: #334155;
+    }
+    .card-section li { margin-bottom: 3px; }
+
+    .card-foot {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: #64748b;
+    }
+
+    .helper-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .helper-links a {
+      font-size: 0.8rem;
+      color: var(--blue);
+      text-decoration: none;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    @media print {
+      body { background: #fff; }
+      header.hero, .editor-col, .no-print { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      .grid { display: block; }
+      .card-preview {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-badge">🆘</div>
+        <div>
+          <h1>SafeCard · 오프라인 재난대피 1장 카드</h1>
+          <p>통신이 끊기기 전, 내 위치 기준 대피소·라디오 주파수·행동요령을 1장 PDF/이미지로 저장하세요.</p>
+        </div>
+      </div>
+      <div class="action-bar">
+        <button class="secondary" onclick="downloadPNG()">📸 이미지(PNG) 저장</button>
+        <button class="primary" onclick="window.print()">🖨️ 1장 PDF 저장 / 인쇄</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Controls -->
+      <div class="editor-col">
+        <div class="panel">
+          <h2>📍 1. 내 위치 & 재난 라디오 주파수</h2>
+          <div class="gps-box">
+            <div class="gps-status" id="gpsStatus">GPS 버튼으로 현재 좌표를 찾거나 지도에서 대피 위치를 눌러 보세요.</div>
+            <button type="button" onclick="detectGPS()">📡 내 GPS 찾기</button>
+          </div>
+          <div id="map"></div>
+          <div class="map-hint">지도를 클릭하면 해당 좌표가 카드에 표시돼요 (오프라인 시에도 나머지 기능은 정상 작동).</div>
+
+          <div class="row">
+            <div>
+              <label for="regionSelect">지역 선택 (KBS 제1라디오 주파수 자동 매칭)</label>
+              <select id="regionSelect" onchange="syncCard()">
+                <option value="seoul">서울 · 수도권</option>
+                <option value="busan">부산</option>
+                <option value="daegu">대구</option>
+                <option value="incheon">인천 (수도권/백령)</option>
+                <option value="gwangju">광주</option>
+                <option value="daejeon">대전 · 세종</option>
+                <option value="ulsan">울산</option>
+                <option value="chuncheon">강원 춘천</option>
+                <option value="gangneung">강원 강릉 · 속초</option>
+                <option value="wonju">강원 원주 · 영월</option>
+                <option value="cheongju">충북 청주</option>
+                <option value="chungju">충북 충주 · 제천</option>
+                <option value="hongseong">충남 홍성 · 서산 · 보령</option>
+                <option value="cheonan">충남 천안 · 아산</option>
+                <option value="jeonju">전북 전주</option>
+                <option value="mokpo">전남 목포</option>
+                <option value="suncheon">전남 순천 · 여수</option>
+                <option value="andong">경북 안동</option>
+                <option value="pohang">경북 포항 · 경주</option>
+                <option value="changwon">경남 창원</option>
+                <option value="jinju">경남 진주 · 밀양</option>
+                <option value="jeju">제주 · 서귀포</option>
+              </select>
+            </div>
+            <div>
+              <label for="dongInput">상세 동네 / 주소 메모</label>
+              <input id="dongInput" type="text" placeholder="예: 서울시 중구 세종대로 일대" oninput="syncCard()" />
+            </div>
+          </div>
+
+          <div class="helper-links">
+            <a href="https://www.safekorea.go.kr/idsiSFK/neo/sfk/cs/contents/civil_defense/SDIJKM1402.html?menuSeq=57" target="_blank" rel="noopener">🏛️ 국민재난안전포털 민방위 대피소 찾기</a>
+            <a href="https://www.safekorea.go.kr/idsiSFK/neo/sfk/cs/contents/civil_defense/SDIJKM1403.html?menuSeq=58" target="_blank" rel="noopener">💧 비상급수시설 위치 찾기</a>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>🏠 2. 우리 동네 대피 정보 & 비상 연락처</h2>
+          <div class="row">
+            <div>
+              <label for="shelterInput">가장 가까운 대피소 (지하철역·학교·공공기관 지하)</label>
+              <input id="shelterInput" type="text" placeholder="예: 시청역 지하 2층 대피소 · 도보 5분" oninput="syncCard()" />
+            </div>
+            <div>
+              <label for="waterInput">비상 급수시설 / 약수터 / 급수 배급소</label>
+              <input id="waterInput" type="text" placeholder="예: 인근 초등학교 급수대 · 생수 6L" oninput="syncCard()" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="meetingInput">가족 집결지 (통신 두절 시 만날 곳)</label>
+              <input id="meetingInput" type="text" placeholder="예: 가까운 공원 · 학교 정문 앞" oninput="syncCard()" />
+            </div>
+            <div>
+              <label for="contactInput">비상 연락처 (가족 · 혈액형 · 복용약)</label>
+              <input id="contactInput" type="text" placeholder="예: 가족 010-0000-0000 · A형" oninput="syncCard()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>🧭 3. 상황별 행동요령 & 72시간 생존 배낭</h2>
+          <div class="scenario-tabs">
+            <button type="button" class="tab-btn active" data-sc="quake" onclick="setScenario('quake', this)">🌋 지진</button>
+            <button type="button" class="tab-btn" data-sc="fire" onclick="setScenario('fire', this)">🔥 화재·연기</button>
+            <button type="button" class="tab-btn" data-sc="flood" onclick="setScenario('flood', this)">🌊 풍수해·침수</button>
+            <button type="button" class="tab-btn" data-sc="civil" onclick="setScenario('civil', this)">🚨 민방위·정전</button>
+          </div>
+
+          <label>생존 배낭 체크리스트 (클릭해 준비 현황 반영 · 자동 저장)</label>
+          <div class="checklist" id="checklist"></div>
+        </div>
+      </div>
+
+      <!-- Right: Live 1-Page Card -->
+      <div>
+        <div class="card-preview" id="cardPreview">
+          <div class="card-head">
+            <div>
+              <h3>🆘 오프라인 재난대피 1장 카드</h3>
+              <div class="sub" id="cardSub">지역: 서울 · 수도권 · 작성일: -</div>
+            </div>
+            <div class="sos-pill">긴급 119 · 경찰 112 · 재난 110</div>
+          </div>
+
+          <div class="card-grid">
+            <div class="info-box highlight">
+              <div class="info-label">📻 재난방송 라디오 (KBS 1라디오)</div>
+              <div class="info-val" id="cardRadio">FM 97.3MHz / AM 711kHz</div>
+              <div class="info-sub">통신·전력 두절 시 건전지 라디오 청취</div>
+            </div>
+            <div class="info-box">
+              <div class="info-label">🏛️ 1순위 대피소</div>
+              <div class="info-val" id="cardShelter">가까운 지하철역 · 학교 · 공공기관 지하</div>
+              <div class="info-sub" id="cardDong">동네 메모를 입력하면 여기에 표시돼요</div>
+            </div>
+            <div class="info-box">
+              <div class="info-label">💧 비상 용수 · 급수소</div>
+              <div class="info-val" id="cardWater">1인 하루 2~3L (최소 3일분 비축)</div>
+              <div class="info-sub">단수 시 지자체 급수차·비상급수시설 이용</div>
+            </div>
+            <div class="info-box">
+              <div class="info-label">👨‍👩‍👧 가족 집결지 & 비상 정보</div>
+              <div class="info-val" id="cardMeeting">통신 두절 시 만날 장소 미입력</div>
+              <div class="info-sub" id="cardContact">비상 연락처·혈액형을 입력해 두세요</div>
+            </div>
+          </div>
+
+          <div class="card-section">
+            <h4 id="cardScenarioTitle">🌋 지진 발생 시 핵심 행동요령</h4>
+            <ul id="cardScenarioList"></ul>
+          </div>
+
+          <div class="card-section">
+            <h4>🎒 72시간 생존 배낭 핵심 (준비율 <span id="bagProgress">0%</span>)</h4>
+            <ul id="cardBagList"></ul>
+          </div>
+
+          <div class="card-foot">
+            <span>SafeCard · 오프라인 보관용 (인쇄/PDF/PNG 저장 권장)</span>
+            <span id="cardCoords">좌표: 미측정 (수동 선택)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="exportCanvas" width="1080" height="1520" style="display:none;"></canvas>
+
+  <script>
+    const REGIONS = {
+      seoul:     { name: "서울 · 수도권", fm: "FM 97.3MHz", am: "AM 711kHz", lat: 37.5665, lon: 126.9780 },
+      busan:     { name: "부산", fm: "FM 103.7MHz", am: "AM 891kHz", lat: 35.1796, lon: 129.0756 },
+      daegu:     { name: "대구", fm: "FM 101.3MHz", am: "AM 738kHz", lat: 35.8714, lon: 128.6014 },
+      incheon:   { name: "인천 · 백령", fm: "FM 97.3MHz (백령 96.3)", am: "AM 711kHz", lat: 37.4563, lon: 126.7052 },
+      gwangju:   { name: "광주", fm: "FM 90.5MHz", am: "AM 747kHz", lat: 35.1595, lon: 126.8526 },
+      daejeon:   { name: "대전 · 세종", fm: "FM 94.7MHz", am: "AM 882kHz", lat: 36.3504, lon: 127.3845 },
+      ulsan:     { name: "울산", fm: "FM 90.7MHz", am: "AM 1449kHz", lat: 35.5384, lon: 129.3114 },
+      chuncheon: { name: "강원 춘천", fm: "FM 99.5MHz", am: "AM 657kHz", lat: 37.8813, lon: 127.7298 },
+      gangneung: { name: "강원 강릉 · 속초", fm: "FM 98.9MHz (속초 88.1)", am: "AM 864kHz", lat: 37.7519, lon: 128.8761 },
+      wonju:     { name: "강원 원주 · 영월", fm: "FM 97.1 / 95.5MHz", am: "AM 1152kHz", lat: 37.3422, lon: 127.9202 },
+      cheongju:  { name: "충북 청주", fm: "FM 89.3MHz", am: "AM 1062kHz", lat: 36.6424, lon: 127.4890 },
+      chungju:   { name: "충북 충주 · 제천", fm: "FM 92.1MHz (제천 103.3)", am: "AM 1044kHz", lat: 36.9910, lon: 127.9259 },
+      hongseong: { name: "충남 홍성 · 서산 · 보령", fm: "FM 88.1MHz (보령 107.3)", am: "AM 882kHz", lat: 36.6013, lon: 126.6608 },
+      cheonan:   { name: "충남 천안 · 아산", fm: "FM 89.9MHz", am: "AM 882kHz", lat: 36.8151, lon: 127.1139 },
+      jeonju:    { name: "전북 전주", fm: "FM 96.9MHz", am: "AM 567kHz", lat: 35.8242, lon: 127.1480 },
+      mokpo:     { name: "전남 목포", fm: "FM 105.9MHz", am: "AM 1467kHz", lat: 34.8118, lon: 126.3922 },
+      suncheon:  { name: "전남 순천 · 여수", fm: "FM 95.7 / 88.7MHz", am: "AM 630kHz", lat: 34.9506, lon: 127.4872 },
+      andong:    { name: "경북 안동", fm: "FM 90.5MHz", am: "AM 963kHz", lat: 36.5684, lon: 128.7294 },
+      pohang:    { name: "경북 포항 · 경주", fm: "FM 95.9MHz (경주 88.7)", am: "AM 1035kHz", lat: 36.0190, lon: 129.3435 },
+      changwon:  { name: "경남 창원", fm: "FM 91.7MHz", am: "AM 1098kHz(인접)", lat: 35.2280, lon: 128.6811 },
+      jinju:     { name: "경남 진주 · 밀양", fm: "FM 90.3MHz", am: "AM 1098kHz", lat: 35.1800, lon: 128.1076 },
+      jeju:      { name: "제주 · 서귀포", fm: "FM 99.1MHz (서귀포 95.3)", am: "AM 963kHz", lat: 33.4996, lon: 126.5312 }
+    };
+
+    const SCENARIOS = {
+      quake: {
+        title: "🌋 지진 발생 시 핵심 행동요령",
+        steps: [
+          "흔들릴 땐 튼튼한 탁자 아래로 들어가 방석·가방으로 머리를 보호하세요.",
+          "흔들림이 멈추면 가스·전기 차단 후, 엘리베이터 대신 계단으로 대피하세요.",
+          "건물 밖으로 나와 낙하물이 없는 공원·운동장 등 넓은 공간으로 이동하세요."
+        ]
+      },
+      fire: {
+        title: "🔥 화재·연기 발생 시 핵심 행동요령",
+        steps: [
+          "젖은 수건·옷소매로 코와 입을 막고 자세를 낮춰 유도등을 따라 대피하세요.",
+          "문 손잡이가 뜨거우면 열지 말고, 반대쪽 창문·완강기 또는 대피공간으로 피하세요.",
+          "방화문은 반드시 닫고, 엘리베이터는 절대 타지 마세요."
+        ]
+      },
+      flood: {
+        title: "🌊 풍수해·침수 시 핵심 행동요령",
+        steps: [
+          "지하공간·반지하·하천변은 물이 발목만 차도 즉시 지상으로 탈출하세요.",
+          "전신주·맨홀·침수 도로는 감전·추락 위험이 크니 절대 접근하지 마세요.",
+          "외출 자제 후 배수구 점검, 1층 이상 높은 곳과 지정 대피소를 이용하세요."
+        ]
+      },
+      civil: {
+        title: "🚨 민방위 경보·정전 시 핵심 행동요령",
+        steps: [
+          "공습경보 시 즉시 가까운 지하대피소·지하철역·건물 지하층으로 이동하세요.",
+          "대피 전 가스·전열기·수도를 잠그고, 라디오(KBS 1라디오)로 안내를 들으세요.",
+          "정전 시 냉장고 문을 열지 말고 보조배터리·손전등을 우선 확보하세요."
+        ]
+      }
+    };
+
+    const BAG_ITEMS = [
+      "생수 (1인 2~3L × 3일분)",
+      "비상식량 (통조림·에너지바·초콜릿)",
+      "건전지 라디오 · 보조배터리 · 케이블",
+      "손전등 · 호루라기 · 다용도 칼",
+      "상비약 · 개인 복용약 · 반창고",
+      "신분증 사본 · 현금(소액권)",
+      "마스크 · 물티슈 · 비닐봉지",
+      "보온포 · 우의 · 여벌 양말/장갑"
+    ];
+
+    let currentScenario = "quake";
+    let coordsText = "좌표: 미측정 (수동 선택)";
+    let checkedBag = new Set([0, 1, 2, 4, 5]);
+    let map = null;
+    let marker = null;
+
+    function initMap(lat, lon, label) {
+      if (typeof L === "undefined") return;
+      if (!map) {
+        map = L.map("map").setView([lat, lon], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap",
+          maxZoom: 18
+        }).addTo(map);
+        marker = L.marker([lat, lon]).addTo(map).bindPopup(label || "기준 위치").openPopup();
+        map.on("click", (e) => {
+          const { lat: cLat, lng: cLng } = e.latlng;
+          setMapMarker(cLat, cLng, "선택한 대피/집결 지점");
+          coordsText = `지도 지정: ${cLat.toFixed(4)}, ${cLng.toFixed(4)}`;
+          document.getElementById("gpsStatus").textContent = `📌 지도에서 위치 지정됨 (${cLat.toFixed(4)}, ${cLng.toFixed(4)})`;
+          syncCard();
+        });
+      } else {
+        setMapMarker(lat, lon, label);
+      }
+    }
+
+    function setMapMarker(lat, lon, label) {
+      if (!map || !marker) return;
+      map.setView([lat, lon], 14);
+      marker.setLatLng([lat, lon]).setPopupContent(label || "선택 위치").openPopup();
+    }
+
+    function init() {
+      const saved = localStorage.getItem("safecard_v1");
+      if (saved) {
+        try {
+          const data = JSON.parse(saved);
+          if (data.region && REGIONS[data.region]) document.getElementById("regionSelect").value = data.region;
+          if (data.dong) document.getElementById("dongInput").value = data.dong;
+          if (data.shelter) document.getElementById("shelterInput").value = data.shelter;
+          if (data.water) document.getElementById("waterInput").value = data.water;
+          if (data.meeting) document.getElementById("meetingInput").value = data.meeting;
+          if (data.contact) document.getElementById("contactInput").value = data.contact;
+          if (Array.isArray(data.bag)) checkedBag = new Set(data.bag);
+          if (data.scenario && SCENARIOS[data.scenario]) currentScenario = data.scenario;
+        } catch (_) {}
+      }
+
+      const listEl = document.getElementById("checklist");
+      listEl.innerHTML = BAG_ITEMS.map((item, idx) => `
+        <label class="check-item">
+          <input type="checkbox" ${checkedBag.has(idx) ? "checked" : ""} onchange="toggleBag(${idx}, this.checked)" />
+          <span>${item}</span>
+        </label>
+      `).join("");
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.sc === currentScenario);
+      });
+
+      const initRegion = REGIONS[document.getElementById("regionSelect").value] || REGIONS.seoul;
+      initMap(initRegion.lat, initRegion.lon, initRegion.name);
+      syncCard();
+    }
+
+    function toggleBag(idx, isChecked) {
+      if (isChecked) checkedBag.add(idx);
+      else checkedBag.delete(idx);
+      syncCard();
+    }
+
+    function setScenario(sc, btnEl) {
+      currentScenario = sc;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      syncCard();
+    }
+
+    function detectGPS() {
+      const status = document.getElementById("gpsStatus");
+      if (!navigator.geolocation) {
+        status.textContent = "이 브라우저는 GPS를 지원하지 않아요. 아래에서 지역을 골라 주세요.";
+        return;
+      }
+      status.textContent = "📡 현재 좌표를 불러오는 중...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          coordsText = `GPS: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+          let bestKey = "seoul";
+          let bestDist = Infinity;
+          for (const [key, r] of Object.entries(REGIONS)) {
+            const d = Math.hypot(latitude - r.lat, longitude - r.lon);
+            if (d < bestDist) {
+              bestDist = d;
+              bestKey = key;
+            }
+          }
+          document.getElementById("regionSelect").value = bestKey;
+          status.textContent = `✅ 위치 감지 완료 (${REGIONS[bestKey].name} 인근 · ${latitude.toFixed(3)}, ${longitude.toFixed(3)})`;
+          setMapMarker(latitude, longitude, "📡 내 현재 GPS 위치");
+          syncCard();
+        },
+        () => {
+          status.textContent = "⚠️ 위치 권한이 거부되었거나 가져올 수 없어요. 아래에서 직접 선택해 주세요.";
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function syncCard() {
+      const regionKey = document.getElementById("regionSelect").value;
+      const r = REGIONS[regionKey] || REGIONS.seoul;
+      if (map && coordsText.startsWith("좌표: 미측정")) {
+        setMapMarker(r.lat, r.lon, r.name);
+      }
+      const dong = document.getElementById("dongInput").value.trim();
+      const shelter = document.getElementById("shelterInput").value.trim();
+      const water = document.getElementById("waterInput").value.trim();
+      const meeting = document.getElementById("meetingInput").value.trim();
+      const contact = document.getElementById("contactInput").value.trim();
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("cardSub").textContent = `지역: ${r.name}${dong ? " (" + dong + ")" : ""} · 기준일: ${today}`;
+      document.getElementById("cardRadio").textContent = `${r.fm} / ${r.am}`;
+      document.getElementById("cardShelter").textContent = shelter || "가까운 지하철역 · 학교 · 공공기관 지하";
+      document.getElementById("cardDong").textContent = dong ? `기준 위치: ${dong}` : "상세 동네를 입력하면 여기에 표시돼요";
+      document.getElementById("cardWater").textContent = water || "1인 하루 2~3L (최소 3일분 비축)";
+      document.getElementById("cardMeeting").textContent = meeting || "가족 집결지를 입력해 두세요";
+      document.getElementById("cardContact").textContent = contact || "비상 연락처 · 혈액형 · 복용약";
+
+      const sc = SCENARIOS[currentScenario];
+      document.getElementById("cardScenarioTitle").textContent = sc.title;
+      document.getElementById("cardScenarioList").innerHTML = sc.steps.map(s => `<li>${s}</li>`).join("");
+
+      const pct = Math.round((checkedBag.size / BAG_ITEMS.length) * 100);
+      document.getElementById("bagProgress").textContent = `${pct}%`;
+      document.getElementById("cardBagList").innerHTML = BAG_ITEMS.map((item, idx) =>
+        `<li>${checkedBag.has(idx) ? "✅" : "⬜"} ${item}</li>`
+      ).join("");
+
+      document.getElementById("cardCoords").textContent = coordsText;
+
+      localStorage.setItem("safecard_v1", JSON.stringify({
+        region: regionKey, dong, shelter, water, meeting, contact,
+        bag: Array.from(checkedBag), scenario: currentScenario
+      }));
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(" ");
+      let line = "";
+      let curY = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + " ";
+        if (ctx.measureText(test).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, curY);
+          line = words[i] + " ";
+          curY += lineHeight;
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line.trim(), x, curY);
+      return curY + lineHeight;
+    }
+
+    function downloadPNG() {
+      const canvas = document.getElementById("exportCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+
+      // Header bar
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(0, 0, W, 150);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 44px sans-serif";
+      ctx.fillText("🆘 오프라인 재난대피 1장 카드", 48, 72);
+
+      ctx.font = "26px sans-serif";
+      ctx.fillText(document.getElementById("cardSub").textContent, 48, 118);
+
+      // SOS banner
+      ctx.fillStyle = "#fef2f2";
+      ctx.fillRect(48, 178, W - 96, 68);
+      ctx.strokeStyle = "#fecaca";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(48, 178, W - 96, 68);
+      ctx.fillStyle = "#991b1b";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText("긴급신고: 화재·구조 119  |  범죄 112  |  재난·민원 110", 72, 222);
+
+      // 4 boxes
+      const boxes = [
+        ["📻 재난방송 라디오 (KBS 1라디오)", document.getElementById("cardRadio").textContent],
+        ["🏛️ 1순위 대피소", document.getElementById("cardShelter").textContent],
+        ["💧 비상 용수 · 급수소", document.getElementById("cardWater").textContent],
+        ["👨‍👩‍👧 집결지 & 비상연락처", document.getElementById("cardMeeting").textContent + " / " + document.getElementById("cardContact").textContent]
+      ];
+
+      let y = 276;
+      boxes.forEach(([title, val], idx) => {
+        ctx.fillStyle = idx === 0 ? "#fff7ed" : "#f8fafc";
+        ctx.fillRect(48, y, W - 96, 128);
+        ctx.strokeStyle = idx === 0 ? "#fed7aa" : "#cbd5e1";
+        ctx.strokeRect(48, y, W - 96, 128);
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillText(title, 70, y + 40);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 28px sans-serif";
+        wrapText(ctx, val, 70, y + 84, W - 140, 34);
+        y += 148;
+      });
+
+      // Scenario
+      const sc = SCENARIOS[currentScenario];
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillText(sc.title, 48, y + 36);
+      y += 72;
+
+      ctx.font = "24px sans-serif";
+      ctx.fillStyle = "#334155";
+      sc.steps.forEach((step, idx) => {
+        y = wrapText(ctx, `${idx + 1}. ${step}`, 54, y, W - 108, 34) + 10;
+      });
+
+      // Checklist summary
+      y += 16;
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText(`🎒 72시간 생존 배낭 (${document.getElementById("bagProgress").textContent})`, 48, y);
+      y += 42;
+
+      ctx.font = "22px sans-serif";
+      ctx.fillStyle = "#334155";
+      BAG_ITEMS.forEach((item, idx) => {
+        const mark = checkedBag.has(idx) ? "✅" : "⬜";
+        ctx.fillText(`${mark} ${item}`, 54, y);
+        y += 34;
+      });
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "20px sans-serif";
+      ctx.fillText("SafeCard · 오프라인 보관용 · " + coordsText, 48, H - 34);
+
+      const link = document.createElement("a");
+      link.download = `safecard-${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    init();
+  </script>
+</body>
+</html>
