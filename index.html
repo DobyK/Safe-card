@@ -751,12 +751,22 @@
         if (!res.ok) return null;
         const data = await res.json();
         const a = data.address || {};
-        const region = a.county || a.borough || a.city_district || a.city || "";
+        const sido = a.province || a.state || "";
+        const sigungu = a.county || a.borough || a.city_district || "";
+        const city = a.city || "";
         const dong = a.town || a.village || a.suburb || a.neighbourhood || "";
-        if (region && !document.getElementById("dongInput").value) {
-          document.getElementById("dongInput").value = `${region} ${dong}`.trim();
+
+        let query = "";
+        if (city && sigungu) query = `${city} ${sigungu}`;
+        else if (sido && sigungu) query = `${sido} ${sigungu}`;
+        else if (sido && city) query = `${sido} ${city}`;
+        else query = sigungu || city || sido;
+
+        const displayDong = `${query} ${dong}`.trim();
+        if (displayDong) {
+          document.getElementById("dongInput").value = displayDong;
         }
-        return region.replace(/\s+/g, "");
+        return query.trim();
       } catch {
         return null;
       }
