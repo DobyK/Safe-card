@@ -707,6 +707,9 @@
           return;
         }
 
+        const shelters = [];
+        const waters = [];
+
         items.forEach(el => {
           const pLat = el.lat || (el.center && el.center.lat);
           const pLon = el.lon || (el.center && el.center.lon);
@@ -718,6 +721,9 @@
           const name = (t.name || fallbackName).replace(/'/g, "");
           const dist = Math.round(map.distance([lat, lon], [pLat, pLon]));
 
+          if (isWater) waters.push({ name, dist });
+          else shelters.push({ name, dist });
+
           const circle = L.circleMarker([pLat, pLon], {
             radius: 8,
             color: isWater ? "#0284c7" : "#dc2626",
@@ -726,7 +732,7 @@
             weight: 2
           }).addTo(poiLayer);
 
-          const btnLabel = isWater ? "💧 비상급수소로 지정" : "🏛️ 1순위 대피소로 지정";
+          const btnLabel = isWater ? "💧 비상급수소로 변경" : "🏛️ 1순위 대피소로 변경";
           const kind = isWater ? "water" : "shelter";
           circle.bindPopup(`
             <div style="color:#0f172a;font-size:13px;line-height:1.4;">
@@ -737,7 +743,18 @@
           `);
         });
 
-        hint.textContent = `✅ 주변 거점 ${items.length}곳을 지도에 표시했어요! 핀을 누르면 내 카드에 바로 들어갑니다. (참고용 OSM 데이터 · 공식 대피소는 아래 포털 확인)`;
+        shelters.sort((a, b) => a.dist - b.dist);
+        waters.sort((a, b) => a.dist - b.dist);
+
+        if (shelters.length > 0) {
+          document.getElementById("shelterInput").value = `${shelters[0].name} (약 ${shelters[0].dist}m)`;
+        }
+        if (waters.length > 0) {
+          document.getElementById("waterInput").value = `${waters[0].name} (약 ${waters[0].dist}m)`;
+        }
+        syncCard();
+
+        hint.textContent = `✅ 주변 ${items.length}곳 중 가장 가까운 거점을 카드에 자동 입력했어요! (다른 곳을 쓰려면 핀을 눌러 바꿀 수 있어요)`;
       } catch (e) {
         hint.textContent = "⚠️ 주변 시설 조회가 지연되고 있어요. 잠시 후 다시 눌러 주세요.";
       }
@@ -774,6 +791,7 @@
       const initRegion = REGIONS[document.getElementById("regionSelect").value] || REGIONS.seoul;
       initMap(initRegion.lat, initRegion.lon, initRegion.name);
       syncCard();
+      searchNearby();
     }
 
     function toggleBag(idx, isChecked) {
