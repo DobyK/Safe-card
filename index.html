@@ -453,6 +453,7 @@
           <div class="gps-box">
             <div class="gps-status" id="gpsStatus">GPS 버튼으로 현재 좌표를 찾거나 지도에서 대피 위치를 눌러 보세요.</div>
             <button type="button" onclick="detectGPS()">📡 내 GPS 찾기</button>
+            <button type="button" onclick="resetAll()" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;">🔄 초기화</button>
           </div>
           <div id="map"></div>
           <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.8rem; color:#cbd5e1; margin:-4px 0 8px;">
@@ -886,7 +887,7 @@
     }
 
     function init() {
-      const saved = localStorage.getItem("safecard_v1");
+      const saved = localStorage.getItem("safecard_v2");
       if (saved) {
         try {
           const data = JSON.parse(saved);
@@ -998,7 +999,7 @@
 
       document.getElementById("cardCoords").textContent = coordsText;
 
-      localStorage.setItem("safecard_v1", JSON.stringify({
+      localStorage.setItem("safecard_v2", JSON.stringify({
         region: regionKey, dong, shelter, water, meeting, contact,
         bag: Array.from(checkedBag), scenario: currentScenario
       }));
@@ -1112,6 +1113,12 @@
       link.download = `safecard-${new Date().toISOString().slice(0, 10)}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
+    }
+
+    function resetAll() {
+      localStorage.removeItem("safecard_v1");
+      localStorage.removeItem("safecard_v2");
+      location.reload();
     }
 
     init();
