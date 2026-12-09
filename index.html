@@ -695,7 +695,7 @@
       lastLon = lon;
       if (typeof L === "undefined") return;
       if (!map) {
-        map = L.map("map").setView([lat, lon], 14);
+        map = L.map("map").setView([lat, lon], 16);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution: "&copy; OpenStreetMap",
           maxZoom: 18
@@ -716,7 +716,7 @@
           attributionControl: false,
           dragging: false,
           scrollWheelZoom: false
-        }).setView([lat, lon], 14);
+        }).setView([lat, lon], 16);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 18,
           crossOrigin: true
@@ -732,11 +732,11 @@
       lastLat = lat;
       lastLon = lon;
       if (map && marker) {
-        map.setView([lat, lon], 14);
+        map.setView([lat, lon], 16);
         marker.setLatLng([lat, lon]).setPopupContent(label || "선택 위치").openPopup();
       }
       if (cardMap && cardMarker) {
-        cardMap.setView([lat, lon], 14);
+        cardMap.setView([lat, lon], 16);
         cardMarker.setLatLng([lat, lon]);
       }
     }
