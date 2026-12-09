@@ -410,7 +410,10 @@
             <button type="button" onclick="detectGPS()">📡 내 GPS 찾기</button>
           </div>
           <div id="map"></div>
-          <div class="map-hint">지도를 클릭하면 해당 좌표가 카드에 표시돼요 (오프라인 시에도 나머지 기능은 정상 작동).</div>
+          <div class="map-hint" id="mapHint">지도를 움직이거나 [주변 시설 찾기]를 누르면 반경 1.5km 내 대피 거점(지하철·학교·대피소·음수대)이 핀으로 떠요.</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" onclick="searchNearby()">🔍 주변 대피·급수 거점 찾기</button>
+          </div>
 
           <div class="row">
             <div>
@@ -622,15 +625,21 @@
     let checkedBag = new Set([0, 1, 2, 4, 5]);
     let map = null;
     let marker = null;
+    let poiLayer = null;
+    let lastLat = 37.5665;
+    let lastLon = 126.9780;
 
     function initMap(lat, lon, label) {
+      lastLat = lat;
+      lastLon = lon;
       if (typeof L === "undefined") return;
       if (!map) {
-        map = L.map("map").setView([lat, lon], 13);
+        map = L.map("map").setView([lat, lon], 14);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution: "&copy; OpenStreetMap",
           maxZoom: 18
         }).addTo(map);
+        poiLayer = L.layerGroup().addTo(map);
         marker = L.marker([lat, lon]).addTo(map).bindPopup(label || "기준 위치").openPopup();
         map.on("click", (e) => {
           const { lat: cLat, lng: cLng } = e.latlng;
@@ -645,9 +654,93 @@
     }
 
     function setMapMarker(lat, lon, label) {
+      lastLat = lat;
+      lastLon = lon;
       if (!map || !marker) return;
       map.setView([lat, lon], 14);
       marker.setLatLng([lat, lon]).setPopupContent(label || "선택 위치").openPopup();
+    }
+
+    function pickPOI(kind, name, dist) {
+      const text = `${name} (약 ${dist}m)`;
+      if (kind === "water") {
+        document.getElementById("waterInput").value = text;
+      } else {
+        document.getElementById("shelterInput").value = text;
+      }
+      syncCard();
+    }
+
+    async function searchNearby() {
+      const hint = document.getElementById("mapHint");
+      if (!map || typeof L === "undefined") {
+        hint.textContent = "오프라인 상태라 지도 시설 조회를 사용할 수 없어요.";
+        return;
+      }
+      const center = map.getCenter();
+      const lat = center.lat;
+      const lon = center.lng;
+      hint.textContent = "🔄 반경 1.5km 내 대피 거점·급수 시설을 불러오는 중...";
+
+      const query = `[out:json][timeout:12];(
+        node["amenity"~"shelter|drinking_water|school|townhall|community_centre|hospital"](around:1500,${lat},${lon});
+        way["amenity"~"shelter|school|townhall|community_centre|hospital"](around:1500,${lat},${lon});
+        node["railway"="station"](around:1500,${lat},${lon});
+      );out center 35;`;
+
+      try {
+        const res = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          body: "data=" + encodeURIComponent(query)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        poiLayer.clearLayers();
+
+        const items = (data.elements || []).filter(el => {
+          const tags = el.tags || {};
+          return tags.name || tags.amenity === "shelter" || tags.amenity === "drinking_water";
+        });
+
+        if (items.length === 0) {
+          hint.textContent = "반경 1.5km 내 등록된 시설이 적어요. 지도를 살짝 옮기거나 공식 포털 링크를 이용해 보세요.";
+          return;
+        }
+
+        items.forEach(el => {
+          const pLat = el.lat || (el.center && el.center.lat);
+          const pLon = el.lon || (el.center && el.center.lon);
+          if (!pLat || !pLon) return;
+          const t = el.tags || {};
+          const isWater = t.amenity === "drinking_water";
+          const icon = isWater ? "💧" : t.railway === "station" ? "🚇" : t.amenity === "hospital" ? "🏥" : "🏛️";
+          const fallbackName = isWater ? "음수대·급수" : t.amenity === "shelter" ? "대피소" : "공공시설";
+          const name = (t.name || fallbackName).replace(/'/g, "");
+          const dist = Math.round(map.distance([lat, lon], [pLat, pLon]));
+
+          const circle = L.circleMarker([pLat, pLon], {
+            radius: 8,
+            color: isWater ? "#0284c7" : "#dc2626",
+            fillColor: isWater ? "#38bdf8" : "#f87171",
+            fillOpacity: 0.9,
+            weight: 2
+          }).addTo(poiLayer);
+
+          const btnLabel = isWater ? "💧 비상급수소로 지정" : "🏛️ 1순위 대피소로 지정";
+          const kind = isWater ? "water" : "shelter";
+          circle.bindPopup(`
+            <div style="color:#0f172a;font-size:13px;line-height:1.4;">
+              <b>${icon} ${name}</b><br/>
+              거리: 약 ${dist}m<br/>
+              <button type="button" onclick="pickPOI('${kind}','${name}',${dist})" style="margin-top:6px;padding:5px 8px;border:none;border-radius:6px;background:#ef4444;color:#fff;font-weight:700;cursor:pointer;">${btnLabel}</button>
+            </div>
+          `);
+        });
+
+        hint.textContent = `✅ 주변 거점 ${items.length}곳을 지도에 표시했어요! 핀을 누르면 내 카드에 바로 들어갑니다. (참고용 OSM 데이터 · 공식 대피소는 아래 포털 확인)`;
+      } catch (e) {
+        hint.textContent = "⚠️ 주변 시설 조회가 지연되고 있어요. 잠시 후 다시 눌러 주세요.";
+      }
     }
 
     function init() {
@@ -720,6 +813,7 @@
           status.textContent = `✅ 위치 감지 완료 (${REGIONS[bestKey].name} 인근 · ${latitude.toFixed(3)}, ${longitude.toFixed(3)})`;
           setMapMarker(latitude, longitude, "📡 내 현재 GPS 위치");
           syncCard();
+          searchNearby();
         },
         () => {
           status.textContent = "⚠️ 위치 권한이 거부되었거나 가져올 수 없어요. 아래에서 직접 선택해 주세요.";
