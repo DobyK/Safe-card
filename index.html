@@ -449,6 +449,7 @@
       <div class="action-bar">
         <button class="secondary" onclick="downloadPNG()">📸 이미지(PNG) 저장</button>
         <button class="primary" onclick="printCard()">🖨️ 1장 PDF 저장 / 인쇄</button>
+        <button class="secondary" onclick="shareCard()">📤 가족에게 공유</button>
       </div>
     </header>
 
@@ -1072,6 +1073,30 @@
       card.classList.remove("printing-card");
       if (cardMap) setTimeout(() => cardMap.invalidateSize(true), 100);
     });
+
+    async function shareCard() {
+      const shelter = document.getElementById("cardShelter").textContent;
+      const water = document.getElementById("cardWater").textContent;
+      const radio = document.getElementById("cardRadio").textContent;
+      const dong = document.getElementById("cardDong").textContent;
+      const text = `🆘 [SafeCard 재난대피 카드]\n📍 기준: ${dong}\n🏛️ 1순위 대피소: ${shelter}\n💧 비상급수: ${water}\n📻 재난라디오: ${radio}\n\n내 카드 만들기: https://dobyk.github.io/Safe-card/`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "SafeCard 재난대피 1장 카드", text, url: "https://dobyk.github.io/Safe-card/" });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("대피 카드 요약과 링크를 클립보드에 복사했어요! 카톡 등에 붙여넣어 공유하세요.");
+      } catch {
+        alert(text);
+      }
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
 
     function resetAll() {
       localStorage.removeItem("safecard_v1");
