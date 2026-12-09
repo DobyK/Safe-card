@@ -249,109 +249,131 @@
       accent-color: var(--green);
     }
 
-    /* Printable / Preview 1-Page Card */
+    /* Printable / Preview 1-Page A4 Card */
     .card-preview {
       background: #ffffff;
       color: #0f172a;
       border-radius: 16px;
-      padding: 22px;
+      padding: 18px 20px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      aspect-ratio: 210 / 297;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
     .card-head {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 12px;
-      border-bottom: 3px solid #ef4444;
-      padding-bottom: 12px;
-      margin-bottom: 14px;
+      gap: 10px;
+      border-bottom: 2.5px solid #ef4444;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
     }
     .card-head h3 {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.15rem;
       color: #991b1b;
       letter-spacing: -0.02em;
     }
     .card-head .sub {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: #475569;
       margin-top: 2px;
     }
     .sos-pill {
       background: #ef4444;
       color: #fff;
-      padding: 6px 10px;
+      padding: 5px 9px;
       border-radius: 8px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 800;
       white-space: nowrap;
+    }
+
+    #cardMap {
+      width: 100%;
+      height: 155px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 10px;
+      background: #e2e8f0;
+      z-index: 1;
     }
 
     .card-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
     @media (max-width: 520px) {
       .card-grid { grid-template-columns: 1fr; }
+      .card-preview { aspect-ratio: auto; }
     }
     .info-box {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 8px;
+      padding: 8px 10px;
     }
     .info-box.highlight {
       background: #fef2f2;
       border-color: #fecaca;
     }
     .info-label {
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: #64748b;
       text-transform: uppercase;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
     .info-val {
-      font-size: 0.95rem;
+      font-size: 0.86rem;
       font-weight: 700;
       color: #0f172a;
       word-break: keep-all;
     }
     .info-sub {
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       color: #475569;
       margin-top: 2px;
     }
 
     .card-section {
       border-top: 1px dashed #cbd5e1;
-      padding-top: 10px;
-      margin-top: 10px;
+      padding-top: 7px;
+      margin-top: 7px;
     }
     .card-section h4 {
-      margin: 0 0 6px;
-      font-size: 0.88rem;
+      margin: 0 0 4px;
+      font-size: 0.82rem;
       color: #1e293b;
     }
     .card-section ul {
       margin: 0;
-      padding-left: 18px;
-      font-size: 0.82rem;
+      padding-left: 16px;
+      font-size: 0.76rem;
       color: #334155;
     }
-    .card-section li { margin-bottom: 3px; }
+    .card-section li { margin-bottom: 2px; }
+    .bag-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 10px;
+      list-style: none;
+      padding-left: 0 !important;
+    }
 
     .card-foot {
-      margin-top: 12px;
-      padding-top: 8px;
+      margin-top: 8px;
+      padding-top: 6px;
       border-top: 1px solid #e2e8f0;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 6px;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       color: #64748b;
     }
 
@@ -371,16 +393,25 @@
       background: rgba(56, 189, 248, 0.08);
     }
 
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
     @media print {
       body { background: #fff; }
       header.hero, .editor-col, .no-print { display: none !important; }
-      .container { max-width: 100%; padding: 0; }
+      .container { max-width: 100%; padding: 0; margin: 0; }
       .grid { display: block; }
       .card-preview {
         box-shadow: none;
         border: 1px solid #cbd5e1;
-        padding: 16px;
+        padding: 12px 14px;
+        width: 100%;
+        height: 278mm;
+        aspect-ratio: auto;
+        page-break-inside: avoid;
       }
+      #cardMap { height: 185px; }
     }
   </style>
 </head>
@@ -498,52 +529,56 @@
         </div>
       </div>
 
-      <!-- Right: Live 1-Page Card -->
+      <!-- Right: Live 1-Page A4 Card -->
       <div>
         <div class="card-preview" id="cardPreview">
-          <div class="card-head">
-            <div>
-              <h3>🆘 오프라인 재난대피 1장 카드</h3>
-              <div class="sub" id="cardSub">지역: 서울 · 수도권 · 작성일: -</div>
+          <div>
+            <div class="card-head">
+              <div>
+                <h3>🆘 오프라인 재난대피 1장 카드</h3>
+                <div class="sub" id="cardSub">지역: 서울 · 수도권 · 작성일: -</div>
+              </div>
+              <div class="sos-pill">긴급 119 · 경찰 112 · 재난 110</div>
             </div>
-            <div class="sos-pill">긴급 119 · 경찰 112 · 재난 110</div>
-          </div>
 
-          <div class="card-grid">
-            <div class="info-box highlight">
-              <div class="info-label">📻 재난방송 라디오 (KBS 1라디오)</div>
-              <div class="info-val" id="cardRadio">FM 97.3MHz / AM 711kHz</div>
-              <div class="info-sub">통신·전력 두절 시 건전지 라디오 청취</div>
-            </div>
-            <div class="info-box">
-              <div class="info-label">🏛️ 1순위 대피소</div>
-              <div class="info-val" id="cardShelter">가까운 지하철역 · 학교 · 공공기관 지하</div>
-              <div class="info-sub" id="cardDong">동네 메모를 입력하면 여기에 표시돼요</div>
-            </div>
-            <div class="info-box">
-              <div class="info-label">💧 비상 용수 · 급수소</div>
-              <div class="info-val" id="cardWater">1인 하루 2~3L (최소 3일분 비축)</div>
-              <div class="info-sub">단수 시 지자체 급수차·비상급수시설 이용</div>
-            </div>
-            <div class="info-box">
-              <div class="info-label">👨‍👩‍👧 가족 집결지 & 비상 정보</div>
-              <div class="info-val" id="cardMeeting">통신 두절 시 만날 장소 미입력</div>
-              <div class="info-sub" id="cardContact">비상 연락처·혈액형을 입력해 두세요</div>
-            </div>
-          </div>
+            <div id="cardMap"></div>
 
-          <div class="card-section">
-            <h4 id="cardScenarioTitle">🌋 지진 발생 시 핵심 행동요령</h4>
-            <ul id="cardScenarioList"></ul>
-          </div>
+            <div class="card-grid">
+              <div class="info-box highlight">
+                <div class="info-label">📻 재난방송 라디오 (KBS 1라디오)</div>
+                <div class="info-val" id="cardRadio">FM 97.3MHz / AM 711kHz</div>
+                <div class="info-sub">통신·전력 두절 시 건전지 라디오 청취</div>
+              </div>
+              <div class="info-box">
+                <div class="info-label">🏛️ 1순위 대피소 (지도 빨간 핀)</div>
+                <div class="info-val" id="cardShelter">가까운 지하철역 · 학교 · 공공기관 지하</div>
+                <div class="info-sub" id="cardDong">동네 메모를 입력하면 여기에 표시돼요</div>
+              </div>
+              <div class="info-box">
+                <div class="info-label">💧 비상 용수 · 급수소 (지도 파란 핀)</div>
+                <div class="info-val" id="cardWater">1인 하루 2~3L (최소 3일분 비축)</div>
+                <div class="info-sub">단수 시 지자체 급수차·비상급수시설 이용</div>
+              </div>
+              <div class="info-box">
+                <div class="info-label">👨‍👩‍👧 가족 집결지 & 비상 정보</div>
+                <div class="info-val" id="cardMeeting">통신 두절 시 만날 장소 미입력</div>
+                <div class="info-sub" id="cardContact">비상 연락처·혈액형을 입력해 두세요</div>
+              </div>
+            </div>
 
-          <div class="card-section">
-            <h4>🎒 72시간 생존 배낭 핵심 (준비율 <span id="bagProgress">0%</span>)</h4>
-            <ul id="cardBagList"></ul>
+            <div class="card-section">
+              <h4 id="cardScenarioTitle">🌋 지진 발생 시 핵심 행동요령</h4>
+              <ul id="cardScenarioList"></ul>
+            </div>
+
+            <div class="card-section">
+              <h4>🎒 72시간 생존 배낭 핵심 (준비율 <span id="bagProgress">0%</span>)</h4>
+              <ul id="cardBagList" class="bag-cols"></ul>
+            </div>
           </div>
 
           <div class="card-foot">
-            <span>SafeCard · 오프라인 보관용 (인쇄/PDF/PNG 저장 권장)</span>
+            <span>SafeCard · A4 1장 오프라인 보관용 (🔴 대피소 · 🔵 급수대)</span>
             <span id="cardCoords">좌표: 미측정 (수동 선택)</span>
           </div>
         </div>
@@ -631,6 +666,9 @@
     let map = null;
     let marker = null;
     let poiLayer = null;
+    let cardMap = null;
+    let cardMarker = null;
+    let cardPoiLayer = null;
     let lastLat = 37.5665;
     let lastLon = 126.9780;
 
@@ -653,17 +691,34 @@
           document.getElementById("gpsStatus").textContent = `📌 지도에서 위치 지정됨 (${cLat.toFixed(4)}, ${cLng.toFixed(4)})`;
           syncCard();
         });
-      } else {
-        setMapMarker(lat, lon, label);
       }
+      if (!cardMap) {
+        cardMap = L.map("cardMap", {
+          zoomControl: false,
+          attributionControl: false,
+          dragging: false,
+          scrollWheelZoom: false
+        }).setView([lat, lon], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 18
+        }).addTo(cardMap);
+        cardPoiLayer = L.layerGroup().addTo(cardMap);
+        cardMarker = L.marker([lat, lon]).addTo(cardMap);
+      }
+      setMapMarker(lat, lon, label);
     }
 
     function setMapMarker(lat, lon, label) {
       lastLat = lat;
       lastLon = lon;
-      if (!map || !marker) return;
-      map.setView([lat, lon], 14);
-      marker.setLatLng([lat, lon]).setPopupContent(label || "선택 위치").openPopup();
+      if (map && marker) {
+        map.setView([lat, lon], 14);
+        marker.setLatLng([lat, lon]).setPopupContent(label || "선택 위치").openPopup();
+      }
+      if (cardMap && cardMarker) {
+        cardMap.setView([lat, lon], 14);
+        cardMarker.setLatLng([lat, lon]);
+      }
     }
 
     function pickPOI(kind, name, dist) {
@@ -685,18 +740,20 @@
       const center = map.getCenter();
       const lat = center.lat;
       const lon = center.lng;
-      hint.textContent = "🔄 반경 1.5km 내 대피 거점·급수 시설을 불러오는 중...";
+      hint.textContent = "🔄 반경 2.5km 내 대피 거점(빨강)·급수 시설(파랑)을 찾는 중...";
 
       const query = `[out:json][timeout:8];(
-        node["amenity"~"shelter|drinking_water|school|townhall|community_centre|hospital"](around:2000,${lat},${lon});
-        way["amenity"~"shelter|school|townhall|community_centre|hospital"](around:1500,${lat},${lon});
-        node["railway"="station"](around:2000,${lat},${lon});
-      );out center 30;`;
+        node["amenity"~"shelter|drinking_water|school|townhall|community_centre|hospital|fire_station|police|fountain"](around:2500,${lat},${lon});
+        way["amenity"~"shelter|school|townhall|community_centre|hospital"](around:2500,${lat},${lon});
+        node["natural"="spring"](around:2500,${lat},${lon});
+        node["man_made"="water_well"](around:2500,${lat},${lon});
+        node["railway"="station"](around:2500,${lat},${lon});
+      );out center 40;`;
 
       const endpoints = [
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
-        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+        "https://overpass.private.coffee/api/interpreter"
       ];
 
       async function fetchMirror(url) {
@@ -709,7 +766,11 @@
             signal: ctrl.signal
           });
           if (!r.ok) throw new Error("HTTP " + r.status);
-          return await r.json();
+          const json = await r.json();
+          if (!json || !Array.isArray(json.elements) || json.elements.length === 0) {
+            throw new Error("Empty or error response");
+          }
+          return json;
         } finally {
           clearTimeout(timer);
         }
@@ -718,16 +779,12 @@
       try {
         const data = await Promise.any(endpoints.map(fetchMirror));
         poiLayer.clearLayers();
+        if (cardPoiLayer) cardPoiLayer.clearLayers();
 
-        const items = (data.elements || []).filter(el => {
+        const items = data.elements.filter(el => {
           const tags = el.tags || {};
-          return tags.name || tags.amenity === "shelter" || tags.amenity === "drinking_water";
+          return tags.name || tags.amenity === "shelter" || tags.amenity === "drinking_water" || tags.natural === "spring" || tags.man_made === "water_well";
         });
-
-        if (items.length === 0) {
-          hint.textContent = "반경 1.5km 내 등록된 시설이 적어요. 지도를 살짝 옮기거나 공식 포털 링크를 이용해 보세요.";
-          return;
-        }
 
         const shelters = [];
         const waters = [];
@@ -737,7 +794,7 @@
           const pLon = el.lon || (el.center && el.center.lon);
           if (!pLat || !pLon) return;
           const t = el.tags || {};
-          const isWater = t.amenity === "drinking_water";
+          const isWater = t.amenity === "drinking_water" || t.amenity === "fountain" || t.natural === "spring" || t.man_made === "water_well";
           const icon = isWater ? "💧" : t.railway === "station" ? "🚇" : t.amenity === "hospital" ? "🏥" : "🏛️";
           const fallbackName = isWater ? "음수대·급수" : t.amenity === "shelter" ? "대피소" : "공공시설";
           const name = (t.name || fallbackName).replace(/'/g, "");
@@ -746,13 +803,18 @@
           if (isWater) waters.push({ name, dist });
           else shelters.push({ name, dist });
 
-          const circle = L.circleMarker([pLat, pLon], {
+          const style = {
             radius: 9,
             color: isWater ? "#0369a1" : "#b91c1c",
             fillColor: isWater ? "#0ea5e9" : "#ef4444",
             fillOpacity: 0.95,
             weight: 2.5
-          }).addTo(poiLayer);
+          };
+
+          const circle = L.circleMarker([pLat, pLon], style).addTo(poiLayer);
+          if (cardPoiLayer) {
+            L.circleMarker([pLat, pLon], { ...style, radius: 6, weight: 2 }).addTo(cardPoiLayer);
+          }
 
           const btnLabel = isWater ? "💧 비상급수소로 변경" : "🏛️ 1순위 대피소로 변경";
           const btnColor = isWater ? "#0284c7" : "#dc2626";
@@ -774,12 +836,14 @@
         }
         if (waters.length > 0) {
           document.getElementById("waterInput").value = `${waters[0].name} (약 ${waters[0].dist}m)`;
+        } else {
+          document.getElementById("waterInput").value = "지자체 비상급수차 · 인근 학교/공원 (OSM 미등록 지역)";
         }
         syncCard();
 
-        hint.textContent = `✅ 주변 ${items.length}곳 중 가장 가까운 거점을 카드에 자동 입력했어요! (다른 곳을 쓰려면 핀을 눌러 바꿀 수 있어요)`;
+        hint.textContent = `✅ 대피 거점 ${shelters.length}곳(빨강) · 급수 시설 ${waters.length}곳(파랑) 확인! (공식 대피소·급수소는 아래 포털에서 최종 확인)`;
       } catch (e) {
-        hint.textContent = "⚠️ 주변 시설 조회가 지연되고 있어요. 잠시 후 다시 눌러 주세요.";
+        hint.textContent = "⚠️ 현재 지도 서버(Overpass)가 혼잡하거나 주변 등록 시설이 없어요. 잠시 후 다시 누르거나 아래 공식 포털을 이용해 주세요.";
       }
     }
 
