@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -717,7 +718,8 @@
           scrollWheelZoom: false
         }).setView([lat, lon], 14);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 18
+          maxZoom: 18,
+          crossOrigin: true
         }).addTo(cardMap);
         cardPoiLayer = L.layerGroup().addTo(cardMap);
         cardMarker = L.marker([lat, lon]).addTo(cardMap);
@@ -1023,96 +1025,26 @@
       return curY + lineHeight;
     }
 
-    function downloadPNG() {
-      const canvas = document.getElementById("exportCanvas");
-      const ctx = canvas.getContext("2d");
-      const W = canvas.width, H = canvas.height;
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, W, H);
-
-      // Header bar
-      ctx.fillStyle = "#dc2626";
-      ctx.fillRect(0, 0, W, 150);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 44px sans-serif";
-      ctx.fillText("🆘 오프라인 재난대피 1장 카드", 48, 72);
-
-      ctx.font = "26px sans-serif";
-      ctx.fillText(document.getElementById("cardSub").textContent, 48, 118);
-
-      // SOS banner
-      ctx.fillStyle = "#fef2f2";
-      ctx.fillRect(48, 178, W - 96, 68);
-      ctx.strokeStyle = "#fecaca";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(48, 178, W - 96, 68);
-      ctx.fillStyle = "#991b1b";
-      ctx.font = "bold 28px sans-serif";
-      ctx.fillText("긴급신고: 화재·구조 119  |  범죄 112  |  재난·민원 110", 72, 222);
-
-      // 4 boxes
-      const boxes = [
-        ["📻 재난방송 라디오 (KBS 1라디오)", document.getElementById("cardRadio").textContent],
-        ["🏛️ 1순위 대피소", document.getElementById("cardShelter").textContent],
-        ["💧 비상 용수 · 급수소", document.getElementById("cardWater").textContent],
-        ["👨‍👩‍👧 집결지 & 비상연락처", document.getElementById("cardMeeting").textContent + " / " + document.getElementById("cardContact").textContent]
-      ];
-
-      let y = 276;
-      boxes.forEach(([title, val], idx) => {
-        ctx.fillStyle = idx === 0 ? "#fff7ed" : "#f8fafc";
-        ctx.fillRect(48, y, W - 96, 128);
-        ctx.strokeStyle = idx === 0 ? "#fed7aa" : "#cbd5e1";
-        ctx.strokeRect(48, y, W - 96, 128);
-
-        ctx.fillStyle = "#475569";
-        ctx.font = "bold 22px sans-serif";
-        ctx.fillText(title, 70, y + 40);
-
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "bold 28px sans-serif";
-        wrapText(ctx, val, 70, y + 84, W - 140, 34);
-        y += 148;
-      });
-
-      // Scenario
-      const sc = SCENARIOS[currentScenario];
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 30px sans-serif";
-      ctx.fillText(sc.title, 48, y + 36);
-      y += 72;
-
-      ctx.font = "24px sans-serif";
-      ctx.fillStyle = "#334155";
-      sc.steps.forEach((step, idx) => {
-        y = wrapText(ctx, `${idx + 1}. ${step}`, 54, y, W - 108, 34) + 10;
-      });
-
-      // Checklist summary
-      y += 16;
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 28px sans-serif";
-      ctx.fillText(`🎒 72시간 생존 배낭 (${document.getElementById("bagProgress").textContent})`, 48, y);
-      y += 42;
-
-      ctx.font = "22px sans-serif";
-      ctx.fillStyle = "#334155";
-      BAG_ITEMS.forEach((item, idx) => {
-        const mark = checkedBag.has(idx) ? "✅" : "⬜";
-        ctx.fillText(`${mark} ${item}`, 54, y);
-        y += 34;
-      });
-
-      ctx.fillStyle = "#64748b";
-      ctx.font = "20px sans-serif";
-      ctx.fillText("SafeCard · 오프라인 보관용 · " + coordsText, 48, H - 34);
-
-      const link = document.createElement("a");
-      link.download = `safecard-${new Date().toISOString().slice(0, 10)}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+    async function downloadPNG() {
+      const target = document.getElementById("cardPreview");
+      if (typeof html2canvas === "undefined") {
+        alert("이미지 변환 모듈을 불러오는 중입니다. 잠시 후 다시 눌러 주세요.");
+        return;
+      }
+      try {
+        const canvas = await html2canvas(target, {
+          useCORS: true,
+          allowTaint: false,
+          scale: 2,
+          backgroundColor: "#ffffff"
+        });
+        const link = document.createElement("a");
+        link.download = `safecard-a4-${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (e) {
+        alert("이미지 저장 중 오류가 발생했어요. [1장 PDF 저장 / 인쇄]를 이용해 주세요.");
+      }
     }
 
     function resetAll() {
